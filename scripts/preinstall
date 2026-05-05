@@ -1,0 +1,21 @@
+#!/bin/bash
+# Pre-install script for MacWebRDP
+# Stops any existing daemon before installation
+
+DAEMON_LABEL="com.macwebrdp.server"
+PLIST_PATH="/Library/LaunchDaemons/${DAEMON_LABEL}.plist"
+
+echo "=== MacWebRDP Pre-Install ==="
+
+# Stop existing daemon if running
+if launchctl list | grep -q "$DAEMON_LABEL"; then
+    echo "Stopping existing MacWebRDP service..."
+    launchctl unload "$PLIST_PATH" 2>/dev/null
+    sleep 1
+fi
+
+# Kill any running instances
+pkill -f "mac-web-rdp-server" 2>/dev/null
+
+echo "Pre-install complete."
+exit 0

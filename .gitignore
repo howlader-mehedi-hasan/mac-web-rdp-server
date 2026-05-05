@@ -1,0 +1,45 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Swift Package Manager
+.build/
+Packages/
+Package.resolved
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/configuration/registries.json
+
+# Xcode (if used)
+xcuserdata/
+DerivedData/
+*.xcworkspace
+!/*.xcworkspace
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*~
+.netrc
+
+# Project Build Artifacts
+build/
+*.pkg
+*.dmg
+*.app
+.pkg_payload/
+.pkg_scripts/
+.pkg_component/
+.dmg_staging/
+
+# Local Binaries and Tools
+audio_test
+.sixth/
+
+# Configuration and Local State
+host_settings.json

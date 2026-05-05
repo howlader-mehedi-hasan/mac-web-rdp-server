@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>macOS Remote Desktop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <h2>Remote Access</h2>
+            <input type="password" id="password-input" placeholder="Password" />
+            <button id="login-button">Connect</button>
+            <p id="login-error" style="color: #ff453a; display: none; margin-top: 15px;">Invalid password</p>
+        </div>
+    </div>
+    
+    <video id="remote-video" autoplay playsinline muted></video>
+
+    <div id="controls" style="display: none;">
+        <div class="control-group">
+            <span class="control-icon" title="Monitor">🖥️</span>
+            <select id="monitor-select">
+                <option value="">Main</option>
+            </select>
+        </div>
+        
+        <div class="control-group" id="group-touch">
+            <span class="control-icon" title="Input Mode">🖱️</span>
+            <select id="touch-select">
+                <option value="default">Default</option>
+                <option value="trackpad">Trackpad</option>
+                <option value="mouse_emu">Emu</option>
+                <option value="relative">Rel</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <button id="fullscreen-btn" class="control-btn" title="Toggle Fullscreen">⛶</button>
+        </div>
+
+        <div class="control-group">
+            <button id="mic-audio-btn" class="control-btn" title="Toggle Mic Audio">🎙️</button>
+        </div>
+
+        <div class="control-group" id="group-host-audio">
+            <button id="desktop-audio-btn" class="control-btn" title="Toggle Desktop Audio">🎧</button>
+        </div>
+
+        <div class="control-group" id="group-host-mute">
+            <button id="host-mute-btn" class="control-btn" title="Toggle Host Mute">💻🔊</button>
+        </div>
+
+        <div class="control-group" id="group-keyboard">
+            <button id="keyboard-btn" class="control-btn" title="Toggle Keyboard">⌨️</button>
+        </div>
+
+        <div class="control-group" id="group-client-cam">
+            <button id="client-cam-btn" class="control-btn" title="Send Client Camera to Mac">📷</button>
+        </div>
+
+        <div class="control-group" id="group-client-mic">
+            <button id="client-mic-btn" class="control-btn" title="Send Client Mic to Mac">🎤</button>
+        </div>
+
+        <div class="control-group" id="group-host-mic">
+            <button id="host-mic-btn" class="control-btn" title="Receive Host Mic Audio">🎙️💻</button>
+        </div>
+    </div>
+    
+    <div id="virtual-keyboard">
+        <div class="vk-row row-fn">
+            <button class="vk-key fn-key esc" data-code="Escape">esc</button>
+            <button class="vk-key fn-key" data-code="F1">F1</button>
+            <button class="vk-key fn-key" data-code="F2">F2</button>
+            <button class="vk-key fn-key" data-code="F3">F3</button>
+            <button class="vk-key fn-key" data-code="F4">F4</button>
+            <button class="vk-key fn-key" data-code="F5">F5</button>
+            <button class="vk-key fn-key" data-code="F6">F6</button>
+            <button class="vk-key fn-key" data-code="F7">F7</button>
+            <button class="vk-key fn-key" data-code="F8">F8</button>
+            <button class="vk-key fn-key" data-code="F9">F9</button>
+            <button class="vk-key fn-key" data-code="F10">F10</button>
+            <button class="vk-key fn-key" data-code="F11">F11</button>
+            <button class="vk-key fn-key" data-code="F12">F12</button>
+        </div>
+        <div class="vk-row">
+            <button class="vk-key" data-code="Backquote">`</button>
+            <button class="vk-key" data-code="Digit1">1</button>
+            <button class="vk-key" data-code="Digit2">2</button>
+            <button class="vk-key" data-code="Digit3">3</button>
+            <button class="vk-key" data-code="Digit4">4</button>
+            <button class="vk-key" data-code="Digit5">5</button>
+            <button class="vk-key" data-code="Digit6">6</button>
+            <button class="vk-key" data-code="Digit7">7</button>
+            <button class="vk-key" data-code="Digit8">8</button>
+            <button class="vk-key" data-code="Digit9">9</button>
+            <button class="vk-key" data-code="Digit0">0</button>
+            <button class="vk-key" data-code="Minus">-</button>
+            <button class="vk-key" data-code="Equal">=</button>
+            <button class="vk-key vk-backspace" data-code="Backspace">delete</button>
+        </div>
+        <div class="vk-row">
+            <button class="vk-key vk-tab" data-code="Tab">tab</button>
+            <button class="vk-key" data-code="KeyQ">Q</button>
+            <button class="vk-key" data-code="KeyW">W</button>
+            <button class="vk-key" data-code="KeyE">E</button>
+            <button class="vk-key" data-code="KeyR">R</button>
+            <button class="vk-key" data-code="KeyT">T</button>
+            <button class="vk-key" data-code="KeyY">Y</button>
+            <button class="vk-key" data-code="KeyU">U</button>
+            <button class="vk-key" data-code="KeyI">I</button>
+            <button class="vk-key" data-code="KeyO">O</button>
+            <button class="vk-key" data-code="KeyP">P</button>
+            <button class="vk-key" data-code="BracketLeft">[</button>
+            <button class="vk-key" data-code="BracketRight">]</button>
+            <button class="vk-key vk-backslash" data-code="Backslash">\</button>
+        </div>
+        <div class="vk-row">
+            <button class="vk-key vk-caps" data-code="CapsLock">caps lock</button>
+            <button class="vk-key" data-code="KeyA">A</button>
+            <button class="vk-key" data-code="KeyS">S</button>
+            <button class="vk-key" data-code="KeyD">D</button>
+            <button class="vk-key" data-code="KeyF">F</button>
+            <button class="vk-key" data-code="KeyG">G</button>
+            <button class="vk-key" data-code="KeyH">H</button>
+            <button class="vk-key" data-code="KeyJ">J</button>
+            <button class="vk-key" data-code="KeyK">K</button>
+            <button class="vk-key" data-code="KeyL">L</button>
+            <button class="vk-key" data-code="Semicolon">;</button>
+            <button class="vk-key" data-code="Quote">'</button>
+            <button class="vk-key vk-enter" data-code="Enter">return</button>
+        </div>
+        <div class="vk-row">
+            <button class="vk-key vk-shift-left" data-code="ShiftLeft">shift</button>
+            <button class="vk-key" data-code="KeyZ">Z</button>
+            <button class="vk-key" data-code="KeyX">X</button>
+            <button class="vk-key" data-code="KeyC">C</button>
+            <button class="vk-key" data-code="KeyV">V</button>
+            <button class="vk-key" data-code="KeyB">B</button>
+            <button class="vk-key" data-code="KeyN">N</button>
+            <button class="vk-key" data-code="KeyM">M</button>
+            <button class="vk-key" data-code="Comma">,</button>
+            <button class="vk-key" data-code="Period">.</button>
+            <button class="vk-key" data-code="Slash">/</button>
+            <button class="vk-key vk-shift-right" data-code="ShiftRight">shift</button>
+        </div>
+        <div class="vk-row row-bottom">
+            <button class="vk-key vk-bottom-mod" data-code="Fn">fn</button>
+            <button class="vk-key vk-bottom-mod" data-code="ControlLeft">control</button>
+            <button class="vk-key vk-bottom-mod" data-code="AltLeft">option</button>
+            <button class="vk-key vk-cmd-left" data-code="MetaLeft">command</button>
+            <button class="vk-key vk-space" data-code="Space"></button>
+            <button class="vk-key vk-cmd-right" data-code="MetaRight">command</button>
+            <button class="vk-key vk-bottom-mod" data-code="AltRight">option</button>
+            <div class="vk-arrows">
+                <div class="vk-arrow-up-container"><button class="vk-key vk-arrow" data-code="ArrowUp">▲</button></div>
+                <div class="vk-arrow-bottom">
+                    <button class="vk-key vk-arrow" data-code="ArrowLeft">◀</button>
+                    <button class="vk-key vk-arrow" data-code="ArrowDown">▼</button>
+                    <button class="vk-key vk-arrow" data-code="ArrowRight">▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    
+    <script src="app.js"></script>
+</body>
+</html>

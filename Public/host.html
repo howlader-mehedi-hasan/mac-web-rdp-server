@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Host Control Panel | MacWebRDP</title>
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --panel: rgba(28, 28, 30, 0.85);
+            --card: rgba(44, 44, 46, 0.6);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #0A84FF;
+            --text: #f5f5f7;
+            --secondary: #8e8e93;
+            --success: #30D158;
+            --danger: #FF453A;
+            --warning: #FFD60A;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-y: auto;
+        }
+
+        .app {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 30px 20px 40px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #8e8e93 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .header .version {
+            font-size: 12px;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--panel);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 18px;
+        }
+
+        /* Service Status */
+        .service-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .service-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 8px rgba(255, 69, 58, 0.5);
+            transition: all 0.4s;
+        }
+
+        .status-dot.running {
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(48, 209, 88, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(48, 209, 88, 0.5); }
+            50% { box-shadow: 0 0 16px rgba(48, 209, 88, 0.8); }
+        }
+
+        .status-label {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .service-btn {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #fff;
+        }
+
+        .service-btn.start {
+            background: var(--success);
+        }
+
+        .service-btn.stop {
+            background: var(--danger);
+        }
+
+        .service-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .service-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Meta info row */
+        .meta-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            flex: 1;
+            min-width: 120px;
+            background: var(--card);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .meta-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .meta-label {
+            font-size: 11px;
+            color: var(--secondary);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Toggle Items */
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .toggle-item:first-of-type {
+            padding-top: 0;
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .toggle-label {
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        .toggle-desc {
+            font-size: 12px;
+            color: var(--secondary);
+        }
+
+        /* Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #3a3a3c;
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        input:checked + .slider { background: var(--success); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .slider.danger-slider:has(input:checked) { background: var(--warning); }
+        input:checked + .slider.danger-slider { background: var(--warning); }
+
+        /* Startup Toggle */
+        .startup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .startup-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        /* Log Viewer */
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .log-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .log-btn {
+            padding: 5px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .log-btn:hover {
+            background: var(--card);
+            color: var(--text);
+        }
+
+        .log-container {
+            background: #000;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 14px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: "SF Mono", "Menlo", "Monaco", "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #a8b5c5;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 3px;
+        }
+
+        .log-line { white-space: pre-wrap; word-break: break-all; }
+        .log-line .ts { color: #636e7b; }
+        .log-line .lvl-INFO { color: var(--accent); }
+        .log-line .lvl-WARN { color: var(--warning); }
+        .log-line .lvl-ERROR { color: var(--danger); }
+        .log-line .lvl-DEBUG { color: #636e7b; }
+
+        .log-connecting {
+            color: var(--secondary);
+            font-style: italic;
+        }
+
+        /* Status Badge */
+        .save-status {
+            text-align: center;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(48, 209, 88, 0.08);
+            color: var(--success);
+            border: 1px solid rgba(48, 209, 88, 0.15);
+            margin-top: 8px;
+            transition: all 0.3s;
+        }
+
+        /* Animations */
+        .card {
+            animation: fadeSlide 0.5s ease-out backwards;
+        }
+        .card:nth-child(2) { animation-delay: 0.05s; }
+        .card:nth-child(3) { animation-delay: 0.1s; }
+        .card:nth-child(4) { animation-delay: 0.15s; }
+        .card:nth-child(5) { animation-delay: 0.2s; }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>Host Control Panel</h1>
+            <div class="version">MacWebRDP Server v2.0</div>
+        </div>
+
+        <!-- Service Status -->
+        <div class="card">
+            <div class="card-title">Service Control</div>
+            <div class="service-status">
+                <div class="service-indicator">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span class="status-label" id="status-label">Checking...</span>
+                </div>
+                <button class="service-btn stop" id="service-btn" onclick="toggleService()">Stop</button>
+            </div>
+            <div class="meta-row">
+                <div class="meta-item">
+                    <div class="meta-value" id="meta-uptime">--</div>
+                    <div class="meta-label">Uptime</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-value" id="meta-clients">0</div>
+                    <div class="meta-label">Clients</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-value" id="meta-ip">--</div>
+                    <div class="meta-label">IP Address</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Startup -->
+        <div class="card">
+            <div class="card-title">System</div>
+            <div class="startup-row">
+                <div class="startup-info">
+                    <span class="toggle-label">Run on Startup</span>
+                    <span class="toggle-desc">Start service at boot (before login)</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="runOnStartup">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Feature Toggles -->
+        <div class="card">
+            <div class="card-title">Feature Toggles</div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">🔊 System Audio</span>
+                    <span class="toggle-desc">Stream Mac system audio to client</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="allowHostAudio" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">📷 Client Camera</span>
+                    <span class="toggle-desc">Allow client camera feed to Mac</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="allowClientCamera" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">🎤 Client Microphone</span>
+                    <span class="toggle-desc">Allow client mic audio to Mac</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="allowClientMic" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">🎙️ Host Microphone</span>
+                    <span class="toggle-desc">Stream host mic to the client</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="allowHostMicToClient" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">🔇 Mute Control</span>
+                    <span class="toggle-desc">Allow client to mute/unmute Mac</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="allowClientMuteControl" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-item">
+                <div class="toggle-info">
+                    <span class="toggle-label">🚧 Maintenance Mode</span>
+                    <span class="toggle-desc">Block new connections, show notice</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="maintenanceMode">
+                    <span class="slider danger-slider"></span>
+                </label>
+            </div>
+
+            <div class="save-status" id="save-status">ALL SYSTEMS OPERATIONAL</div>
+        </div>
+
+        <!-- Configuration -->
+        <div class="card">
+            <div class="card-title">Network & Security</div>
+            
+            <div class="toggle-item" style="flex-direction:column; align-items:flex-start; gap:10px">
+                <div class="toggle-info">
+                    <span class="toggle-label">RDP Password</span>
+                    <span class="toggle-desc">Password for client authentication</span>
+                </div>
+                <input type="password" id="rdpPassword" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text)" placeholder="Enter new password">
+            </div>
+
+            <div class="meta-row" style="margin-top:10px">
+                <div class="meta-item" style="text-align:left">
+                    <div class="meta-label">RDP Port</div>
+                    <input type="number" id="rdpPort" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); margin-top:5px">
+                </div>
+                <div class="meta-item" style="text-align:left">
+                    <div class="meta-label">Control Port</div>
+                    <input type="number" id="controlPort" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); margin-top:5px">
+                </div>
+            </div>
+            
+            <button class="service-btn start" style="width:100%; margin-top:15px; background:var(--accent)" onclick="saveConfigSettings()">Apply Configuration</button>
+            <div style="font-size:11px; color:var(--secondary); margin-top:10px; text-align:center">Changing ports will require a service restart.</div>
+        </div>
+
+        <!-- Log Viewer -->
+        <div class="card">
+            <div class="log-header">
+                <div class="card-title" style="margin-bottom:0">Live Server Logs</div>
+                <div class="log-actions">
+                    <button class="log-btn" onclick="clearLogs()">Clear</button>
+                    <button class="log-btn" id="autoscroll-btn" onclick="toggleAutoScroll()">Auto-scroll: ON</button>
+                </div>
+            </div>
+            <div class="log-container" id="log-container">
+                <div class="log-connecting">Connecting to log stream...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="host.js"></script>
+</body>
+</html>

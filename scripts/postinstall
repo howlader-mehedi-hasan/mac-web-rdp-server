@@ -1,0 +1,77 @@
+#!/bin/bash
+# Post-install script for MacWebRDP
+# Sets up permissions and loads the LaunchAgent
+
+INSTALL_DIR="/Library/Application Support/MacWebRDP"
+LOG_DIR="/Library/Logs/MacWebRDP"
+AGENT_LABEL="com.macwebrdp.server"
+PLIST_PATH="/Library/LaunchAgents/${AGENT_LABEL}.plist"
+BINARY_PATH="${INSTALL_DIR}/mac-web-rdp-server"
+
+echo "=== MacWebRDP Post-Install ==="
+
+# Get the current console user
+CONSOLE_USER=$(stat -f %Su /dev/console)
+CONSOLE_USER_ID=$(id -u "$CONSOLE_USER")
+
+echo "Current user: $CONSOLE_USER ($CONSOLE_USER_ID)"
+
+# Create log directory and make it writable by everyone (so any user can run the agent)
+mkdir -p "$LOG_DIR"
+chmod 777 "$LOG_DIR"
+touch "$LOG_DIR/server.log"
+chmod 666 "$LOG_DIR/server.log"
+
+# Set ownership and permissions on the binary
+# We keep it owned by root but executable by all
+chown root:wheel "$BINARY_PATH"
+chmod 755 "$BINARY_PATH"
+
+# Set ownership on the installation directory
+# We make it readable by all, but settings might need write access
+chown -R root:wheel "$INSTALL_DIR"
+chmod -R 755 "$INSTALL_DIR"
+# Allow settings to be modified by the app running as user
+chmod 666 "${INSTALL_DIR}/host_settings.json" 2>/dev/null || true
+
+# Set permissions on the LaunchAgent plist
+chown root:wheel "$PLIST_PATH"
+chmod 644 "$PLIST_PATH"
+
+# Create default settings file if it doesn't exist
+SETTINGS_FILE="${INSTALL_DIR}/host_settings.json"
+if [ ! -f "$SETTINGS_FILE" ]; then
+    cat > "$SETTINGS_FILE" << 'EOF'
+{
+    "allowHostAudio": true,
+    "allowClientCamera": true,
+    "allowClientMic": true,
+    "allowHostMicToClient": true,
+    "allowClientMuteControl": true,
+    "serviceRunning": true,
+    "maintenanceMode": false,
+    "runOnStartup": true
+}
+EOF
+    chmod 666 "$SETTINGS_FILE"
+fi
+
+# Load and start the agent for the current console user
+if [ "$CONSOLE_USER" != "root" ] && [ -n "$CONSOLE_USER" ]; then
+    echo "Bootstrapping LaunchAgent for user $CONSOLE_USER..."
+    # Unload first just in case
+    sudo -u "$CONSOLE_USER" launchctl unload "$PLIST_PATH" 2>/dev/null || true
+    sudo -u "$CONSOLE_USER" launchctl load "$PLIST_PATH"
+else
+    echo "No console user found, agent will start on next login."
+fi
+
+echo "MacWebRDP installed successfully!"
+echo ""
+echo "  RDP Client:         http://localhost:8080"
+echo "  Host Control Panel: http://localhost:8081"
+echo ""
+echo "The service will start automatically on login."
+echo "Open MacWebRDP.app to access the Host Control Panel."
+
+exit 0
